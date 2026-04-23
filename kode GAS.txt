@@ -1,0 +1,82 @@
+const SHEET_NAME = "Sheet1";
+const API_KEY = "Renz_Faza"; 
+const ADMIN_PASSWORD = "Jin_Kazama1"; // Nah, passwordnya sekarang aman di server!
+
+function doGet() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0];
+  
+  let rows = data.slice(1).map(row => {
+    let obj = {};
+    headers.forEach((header, i) => obj[header] = row[i]);
+    obj.Status = row[8] || "Aktif"; 
+    return obj;
+  });
+
+  rows = rows.filter(row => row.Status !== "Nonaktif");
+
+  return ContentService.createTextOutput(JSON.stringify(rows))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+    const params = JSON.parse(e.postData.contents);
+    
+    if (params.apiKey !== API_KEY) {
+      return ContentService.createTextOutput(JSON.stringify({error: "Akses Ditolak! API Key tidak valid."}))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    // CEK PASSWORD ADMIN UNTUK FITUR HAPUS DAN EDIT
+    if (params.action === 'soft_delete' || params.action === 'edit') {
+      if (params.adminPassword !== ADMIN_PASSWORD) {
+        return ContentService.createTextOutput(JSON.stringify({error: "Password Admin Salah!"}))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+    }
+    
+    const data = sheet.getDataRange().getValues();
+    const productNames = data.map(row => row[2]);
+    
+    if (params.action === 'insert') {
+      sheet.appendRow([
+        new Date(), params.Nama_Toko, params.Nama_Produk, params.Kategori, params.Harga, params.Link_Foto, params.Nomor_WA, 0, "Aktif"
+      ]);
+      return ContentService.createTextOutput(JSON.stringify({status: "Success"})).setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    else if (params.action === 'track_click') {
+      const targetIndex = productNames.indexOf(params.productName);
+      if (targetIndex > 0) {
+         const cellRange = sheet.getRange(targetIndex + 1, 8);
+         cellRange.setValue((cellRange.getValue() || 0) + 1);
+      }
+      return ContentService.createTextOutput(JSON.stringify({status: "Click tracked"})).setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    else if (params.action === 'soft_delete') {
+      const targetIndex = productNames.indexOf(params.productName);
+      if (targetIndex > 0) {
+         sheet.getRange(targetIndex + 1, 9).setValue("Nonaktif");
+      }
+      return ContentService.createTextOutput(JSON.stringify({status: "Deleted"})).setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    else if (params.action === 'edit') {
+      const targetIndex = productNames.indexOf(params.oldNamaProduk);
+      if (targetIndex > 0) {
+         const rowNum = targetIndex + 1;
+         sheet.getRange(rowNum, 2).setValue(params.Nama_Toko);     
+         sheet.getRange(rowNum, 3).setValue(params.Nama_Produk);
+         sheet.getRange(rowNum, 5).setValue(params.Harga);
+      }
+      return ContentService.createTextOutput(JSON.stringify({status: "Edited"})).setMimeType(ContentService.MimeType.JSON);
+    }
+
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({error: err.toString()})).setMimeType(ContentService.MimeType.JSON);
+  }
+}

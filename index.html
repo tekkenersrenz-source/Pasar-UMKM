@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <meta name="description" content="Katalog UMKM Digital. Dukung pengusaha lokal!">
+    <meta property="og:title" content="Pasar UMKM">
+    <meta property="og:description" content="Temukan produk terbaik dari pengusaha lokal.">
+    <meta property="og:image" content="icon.png">
+    
+    <link rel="icon" href="icon.png" type="image/png">
+    <link rel="manifest" href="manifest.json">
+    
+    <title>Pasar UMKM</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <header>
+        <div class="container">
+            <div class="logo-area">
+                <img src="icon.png" alt="Logo" width="40" height="40" style="border-radius: 8px;">
+                <h1>Pasar UMKM</h1>
+            </div>
+            <nav>
+                <button id="darkModeToggle" class="btn-icon">🌙</button>
+                <a href="#katalog">Katalog</a>
+                <button id="openModalBtn" class="btn-primary">Daftarkan UMKM</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section id="katalog">
+            <div class="section-header">
+                <h2>Katalog Produk</h2>
+                <p>Temukan produk terbaik dari pengusaha lokal.</p>
+                <div class="filter-controls">
+                    <input type="text" id="searchInput" placeholder="Cari produk (misal: Bakso)...">
+                    <select id="sortPrice">
+                        <option value="">Urutkan</option>
+                        <option value="asc">Termurah - Termahal</option>
+                        <option value="desc">Termahal - Termurah</option>
+                    </select>
+                </div>
+                <div id="category-filters" class="category-chips">
+                    <button class="chip active" data-kat="Semua">Semua</button>
+                    <button class="chip" data-kat="Makanan">Makanan</button>
+                    <button class="chip" data-kat="Minuman">Minuman</button>
+                    <button class="chip" data-kat="Jasa">Jasa</button>
+                    <button class="chip" data-kat="Lainnya">Lainnya</button>
+                </div>
+            </div> <div style="display: flex; justify-content: flex-end; margin-bottom: 20px;">
+                <button id="btnExportPDF" class="btn-primary" style="padding: 8px 15px; font-size: 0.9rem; background: var(--dark); color: white; display: flex; align-items: center; gap: 8px;">
+                    📄 Cetak Katalog PDF
+                </button>
+            </div>
+
+            <div id="product-container" class="product-grid"></div>
+        </section>
+
+        <section id="detailView" style="display: none;">
+            <button id="backBtn" class="btn-primary" style="margin-bottom: 20px;">⬅ Kembali ke Katalog</button>
+            <div id="detailContainer" class="detail-container">
+                </div>
+        </section>
+    </main>
+
+    <dialog id="registrationModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Registrasi Pedagang</h2>
+                <button id="closeModalBtn" class="close-btn">&times;</button>
+            </div>
+            <form id="registration-form">
+                <div class="input-group">
+                    <label>Nama Toko</label>
+                    <input type="text" id="namaToko" required placeholder="Contoh: Bakso Berkah">
+                </div>
+                <div class="input-group">
+                    <label>Nama Produk</label>
+                    <input type="text" id="namaProduk" required placeholder="Contoh: Bakso Bakar">
+                </div>
+                <div class="input-group">
+                    <label>Kategori</label>
+                    <select id="kategoriInput" required style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ddd;">
+                        <option value="Makanan">Makanan</option>
+                        <option value="Minuman">Minuman</option>
+                        <option value="Jasa">Jasa</option>
+                        <option value="Lainnya">Lainnya</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Harga (Rp)</label>
+                    <input type="number" id="harga" required placeholder="15000">
+                </div>
+                <div class="input-group">
+                    <label>Nomor WhatsApp</label>
+                    <input type="text" id="nomorWA" required placeholder="08123...">
+                </div>
+                <div class="input-group">
+                    <label>Upload Foto Produk</label>
+                    <input type="file" id="fileFoto" accept="image/*" required style="padding: 10px 0;">
+                    <div id="imagePreviewContainer" class="img-preview">
+                        <img id="imgPreview" src="" alt="Preview" style="display: none;">
+                        <span>Preview Gambar</span>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Bikin PIN Produk (Penting!)</label>
+                    <input type="password" id="pinInput" required placeholder="Masukkan 4-6 digit angka" title="Gunakan PIN ini nanti jika ingin mengedit atau menghapus produk.">
+                    <small style="color: #e74c3c; font-size: 0.8rem;">*Ingat PIN ini! Kamu butuh ini untuk mengedit/menghapus produkmu nanti.</small>
+                </div>
+                <button type="submit" id="submitBtn">Daftarkan Produk Sekarang</button>
+            </form>
+        </div>
+    </dialog>
+
+<dialog id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Produk</h2>
+                <button id="closeEditModalBtn" class="close-btn">&times;</button>
+            </div>
+            <form id="edit-form">
+    <input type="hidden" id="editOldNamaProduk">
+    
+    <div class="input-group">
+        <label>Otorisasi (Wajib)</label>
+        <input type="password" id="editPassword" required placeholder="Masukkan PIN Produk atau Password Admin...">
+    </div>
+    
+    <div class="input-group">
+        <label>Nama Toko</label>
+        <input type="text" id="editNamaToko" required>
+    </div>
+    <div class="input-group">
+        <label>Nama Produk</label>
+        <input type="text" id="editNamaProduk" required>
+    </div>
+    <div class="input-group">
+        <label>Harga (Rp)</label>
+        <input type="number" id="editHarga" required>
+    </div>
+                <div class="input-group">
+                    <label>Password Admin</label>
+                    <input type="password" id="editPassword" required placeholder="Masukkan password admin...">
+                </div>
+               <button type="submit" id="submitEditBtn">Simpan Perubahan</button>
+</form>
+        </div>
+    </dialog>
+
+    <div id="toast" class="toast">Notifikasi</div>
+
+    <script src="script.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+</body>
+</html>
